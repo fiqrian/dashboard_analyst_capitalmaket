@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Brief — 0xfix Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+  <style>
+    :root {
+      --bg: #080e1a;
+      --surface: #101828;
+      --surface2: #14203a;
+      --border: #1e2f4d;
+      --accent: #3b82f6;
+      --accent2: #6366f1;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #eab308;
+      --muted: #64748b;
+      --text: #e2e8f0;
+      --text2: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+      background: radial-gradient(circle at top, rgba(37,99,235,.08), transparent 35%), var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .header-logo {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    .header-title { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+    .header-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+    .header-right { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    #last-updated { font-size: 12px; color: var(--muted); }
+    #top-strip { position: relative; }
+    #top-strip-inner { display:inline-block; min-width:100%; padding-left:100%; animation: tapeMove 28s linear infinite; will-change: transform; }
+    #top-strip:hover #top-strip-inner { animation-play-state: paused; }
+    .tape-up { color:#86efac; }
+    .tape-down { color:#fca5a5; }
+    .tape-flat { color:#fde68a; }
+    @keyframes tapeMove { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+    .refresh-btn {
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); padding: 7px 16px; border-radius: 8px;
+      cursor: pointer; font-size: 13px; transition: all .2s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .refresh-btn:hover { background: var(--accent); border-color: var(--accent); }
+    .refresh-btn.loading { opacity: 0.6; pointer-events: none; }
+
+    /* ── LAYOUT ── */
+    .main { padding: 24px 28px; max-width: 1400px; margin: 0 auto; }
+
+    /* ── SECTION HEADER ── */
+    .section-header {
+      display: flex; align-items: center; gap: 10px;
+      margin: 28px 0 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-icon { font-size: 20px; }
+    .section-title { font-size: 17px; font-weight: 700; }
+    .section-badge {
+      font-size: 11px; background: var(--surface2);
+      border: 1px solid var(--border); padding: 2px 8px;
+      border-radius: 20px; color: var(--text2);
+    }
+    .section-status { margin-left: auto; font-size: 12px; color: var(--muted); }
+
+    /* ── CARDS ── */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      transition: transform .15s, box-shadow .15s;
+      cursor: default;
+      position: relative;
+      overflow: hidden;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.32); }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      border-radius: 14px 14px 0 0;
+    }
+    .card.up::before { background: var(--green); }
+    .card.down::before { background: var(--red); }
+    .card.flat::before { background: var(--yellow); }
+    .card.up { border-color: rgba(34,197,94,.25); }
+    .card.down { border-color: rgba(239,68,68,.25); }
+    .card.flat { border-color: rgba(234,179,8,.25); }
+
+    .card-ticker { font-size: 12px; color: var(--text2); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+    .card-name { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .card-price { font-size: 22px; font-weight: 700; margin-top: 10px; letter-spacing: -0.5px; }
+    .card-change {
+      margin-top: 6px; font-size: 14px; font-weight: 600;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .card.up .card-change { color: var(--green); }
+    .card.down .card-change { color: var(--red); }
+    .card.flat .card-change { color: var(--yellow); }
+    .card-volume { margin-top: 6px; font-size: 11px; color: var(--muted); }
+    .card-badge { margin-top: 10px; display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+    .card-badge.good { background: rgba(34,197,94,.12); color:#86efac; border:1px solid rgba(34,197,94,.28); }
+    .card-badge.wait { background: rgba(234,179,8,.12); color:#fde68a; border:1px solid rgba(234,179,8,.28); }
+    .card-badge.avoid { background: rgba(239,68,68,.12); color:#fca5a5; border:1px solid rgba(239,68,68,.28); }
+    .sparkline { width:100%; height:42px; margin-top:12px; display:block; }
+    .loading-shimmer {
+      background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 6px; height: 20px; margin-top: 8px;
+    }
+    @keyframes shimmer { 0%{background-position:200%} 100%{background-position:-200%} }
+
+    /* ── SUMMARY BAR ── */
+    .summary-bar {
+      background: linear-gradient(180deg, rgba(15,23,42,.92), rgba(16,24,40,.88));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      box-shadow: 0 12px 30px rgba(2,6,23,.32);
+    }
+    .summary-hero {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.25fr .95fr;
+      gap: 16px;
+      margin-bottom: 4px;
+    }
+    .hero-panel, .plan-panel {
+      background: rgba(15,23,42,.55);
+      border: 1px solid rgba(71,85,105,.35);
+      border-radius: 16px;
+      padding: 16px;
+      backdrop-filter: blur(8px);
+    }
+    .hero-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: #93c5fd; margin-bottom: 8px; }
+    .hero-title { font-size: 24px; font-weight: 800; line-height: 1.15; margin-bottom: 8px; }
+    .hero-text { color: var(--text2); font-size: 13px; line-height: 1.7; }
+    .signal-chip-wrap { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+    .signal-chip {
+      font-size: 12px; padding: 6px 10px; border-radius: 999px;
+      border: 1px solid rgba(71,85,105,.4); background: rgba(30,41,59,.7);
+    }
+    .signal-chip.good { color: #86efac; border-color: rgba(34,197,94,.35); }
+    .signal-chip.warn { color: #fde68a; border-color: rgba(234,179,8,.35); }
+    .signal-chip.bad { color: #fca5a5; border-color: rgba(239,68,68,.35); }
+    .entry-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+    .entry-text { font-size: 13px; line-height: 1.7; color: var(--text2); }
+    .entry-list { margin-top: 12px; display: grid; gap: 8px; }
+    .entry-item {
+      display:flex; justify-content:space-between; gap:10px; align-items:flex-start;
+      font-size:12px; padding:10px 12px; border-radius:12px;
+      background: rgba(2,6,23,.34); border:1px solid rgba(71,85,105,.25);
+    }
+    .entry-item strong { color: var(--text); }
+    .summary-item { display: flex; align-items: center; gap: 8px; }
+    .summary-label { font-size: 12px; color: var(--muted); }
+    .summary-value { font-size: 14px; font-weight: 700; }
+    .badge {
+      padding: 4px 12px; border-radius: 20px;
+      font-size: 12px; font-weight: 600;
+    }
+    .badge.risk-on { background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.3); }
+    .badge.risk-off { background: rgba(239,68,68,.15); color: var(--red); border: 1px solid rgba(239,68,68,.3); }
+    .badge.mixed { background: rgba(234,179,8,.15); color: var(--yellow); border: 1px solid rgba(234,179,8,.3); }
+    .badge.greed { background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.3); }
+    .badge.fear { background: rgba(239,68,68,.15); color: var(--red); border: 1px solid rgba(239,68,68,.3); }
+    .badge.neutral { background: rgba(234,179,8,.15); color: var(--yellow); border: 1px solid rgba(234,179,8,.3); }
+
+    /* ── BRIEF BOX ── */
+    .brief-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: var(--text2);
+    }
+    .brief-box h3 { color: var(--text); font-size: 15px; margin-bottom: 10px; }
+    .brief-disclaimer {
+      margin-top: 14px; padding: 10px 12px; border-radius: 12px;
+      background: rgba(250,204,21,.07); border: 1px solid rgba(250,204,21,.18);
+      color: #fef08a; font-size: 12px; line-height: 1.6;
+    }
+
+    .impact-grid { width:100%; display:grid; grid-template-columns: 1.1fr .9fr .9fr; gap:16px; }
+    .impact-panel { background: rgba(15,23,42,.55); border:1px solid rgba(71,85,105,.35); border-radius:16px; padding:16px; backdrop-filter: blur(8px); }
+    .impact-title { font-size:15px; font-weight:700; margin-bottom:8px; }
+    .impact-text { color: var(--text2); font-size:13px; line-height:1.7; }
+    .impact-pill { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; font-size:11px; font-weight:700; margin-top:10px; }
+    .impact-pill.high { background: rgba(239,68,68,.12); color:#fca5a5; border:1px solid rgba(239,68,68,.28); }
+    .impact-pill.elevated { background: rgba(234,179,8,.12); color:#fde68a; border:1px solid rgba(234,179,8,.28); }
+    .impact-pill.normal { background: rgba(34,197,94,.12); color:#86efac; border:1px solid rgba(34,197,94,.28); }
+    .trade-plan-box { margin-top:14px; display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }
+    .trade-plan-card { background: linear-gradient(135deg, rgba(15,23,42,.96), rgba(17,24,39,.92)); border:1px solid rgba(96,165,250,.22); border-radius:18px; padding:16px; box-shadow:0 12px 28px rgba(2,6,23,.28); position:relative; overflow:hidden; }
+    .trade-plan-card::before { content:''; position:absolute; inset:0; background: radial-gradient(circle at top right, rgba(59,130,246,.16), transparent 40%); pointer-events:none; }
+    .trade-plan-card h4 { font-size:14px; margin-bottom:8px; }
+    .highlight-grid { width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
+    .highlight-card { position:relative; overflow:hidden; border-radius:18px; padding:16px; background:linear-gradient(135deg, rgba(15,23,42,.95), rgba(30,41,59,.92)); border:1px solid rgba(96,165,250,.22); box-shadow: 0 14px 40px rgba(2,6,23,.35); }
+    .highlight-card::before { content:''; position:absolute; inset:0; background: radial-gradient(circle at top right, rgba(59,130,246,.18), transparent 45%); pointer-events:none; }
+    .highlight-tag { display:inline-flex; padding:5px 10px; border-radius:999px; font-size:11px; font-weight:800; margin-bottom:10px; }
+    .highlight-tag.strong { background:rgba(34,197,94,.15); color:#86efac; border:1px solid rgba(34,197,94,.28); }
+    .highlight-tag.neutral { background:rgba(234,179,8,.15); color:#fde68a; border:1px solid rgba(234,179,8,.28); }
+    .highlight-tag.avoid { background:rgba(239,68,68,.15); color:#fca5a5; border:1px solid rgba(239,68,68,.28); }
+    .trade-plan-line { font-size:12px; color:var(--text2); margin-top:6px; line-height:1.6; }
+    .trade-plan-badge { display:inline-flex; padding:5px 10px; border-radius:999px; font-size:11px; font-weight:700; margin-bottom:8px; }
+    .trade-plan-badge.buy { background:rgba(34,197,94,.14); color:#86efac; border:1px solid rgba(34,197,94,.28); }
+    .trade-plan-badge.wait { background:rgba(234,179,8,.14); color:#fde68a; border:1px solid rgba(234,179,8,.28); }
+    .trade-plan-badge.avoid { background:rgba(239,68,68,.14); color:#fca5a5; border:1px solid rgba(239,68,68,.28); }
+
+    .brief-line { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.04); }
+    .brief-line:last-child { border: none; }
+    .brief-line .bl { color: var(--text2); }
+    .brief-line .bv { color: var(--text); font-weight: 600; margin-left: 6px; }
+
+    /* ── FEAR & GREED ── */
+    .fg-widget {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      max-width: 300px;
+    }
+    .fg-value { font-size: 52px; font-weight: 800; }
+    .fg-label { font-size: 14px; color: var(--text2); margin-top: 4px; }
+    .fg-bar {
+      height: 10px; border-radius: 20px; margin: 14px 0;
+      background: linear-gradient(to right, #ef4444, #f97316, #eab308, #22c55e, #16a34a);
+    }
+    .fg-indicator {
+      width: 16px; height: 16px; border-radius: 50%;
+      background: white; border: 3px solid var(--bg);
+      position: relative; margin: 0 auto;
+      transform: translateX(0);
+      box-shadow: 0 0 8px rgba(255,255,255,.5);
+      margin-top: -13px;
+    }
+    .fg-bar-wrap { position: relative; }
+
+    /* ── TABS ── */
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab {
+      padding: 7px 16px; border-radius: 8px; font-size: 13px;
+      cursor: pointer; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--text2);
+      transition: all .2s;
+    }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: white; }
+    .tab:hover:not(.active) { border-color: var(--accent); color: var(--text); }
+
+    /* ── ERROR ── */
+    .error-box {
+      background: rgba(239,68,68,.08);
+      border: 1px solid rgba(239,68,68,.3);
+      border-radius: 12px; padding: 14px 18px;
+      color: #fca5a5; font-size: 13px;
+    }
+
+    /* ── BOTTOM NAV (mobile) ── */
+    .bottom-nav {
+      display: none;
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      z-index: 100;
+      padding: 0;
+    }
+    .bottom-nav-inner {
+      display: flex; align-items: stretch;
+      max-width: 480px; margin: 0 auto;
+    }
+    .bnav-item {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 8px 4px 10px;
+      font-size: 11px; color: var(--muted);
+      cursor: pointer; border: none; background: none;
+      transition: color .15s;
+      gap: 3px;
+    }
+    .bnav-item .bnav-icon { font-size: 20px; }
+    .bnav-item.active { color: var(--accent); }
+    .bnav-item:active { opacity: 0.7; }
+
+    /* ── MOBILE SECTIONS ── */
+    .mobile-section { display: block; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 700px) {
+      #top-strip { padding:6px 12px !important; font-size:11px !important; }
+      .header { padding: 12px 14px; gap: 8px; }
+      .header-title { font-size: 17px; }
+      .header-sub { font-size: 11px; }
+      .header-logo { width: 34px; height: 34px; font-size: 18px; }
+      .refresh-btn span:last-child { display: none; } /* hide "Refresh" text, keep icon */
+      .refresh-btn { padding: 7px 10px; }
+      #last-updated { font-size: 11px; }
+
+      .main { padding: 12px 12px 80px; } /* bottom padding for nav */
+      .section-header { margin: 20px 0 10px; }
+      .section-title { font-size: 15px; }
+      .section-badge { display: none; }
+
+      .cards-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .card { padding: 12px; border-radius: 12px; }
+      .card-price { font-size: 17px; }
+      .card-change { font-size: 13px; }
+      .card-name { font-size: 10px; }
+      .card-ticker { font-size: 11px; }
+
+      .summary-bar { gap: 10px; padding: 12px 14px; flex-wrap: wrap; }
+      .summary-item { width: calc(50% - 5px); }
+      .summary-hero { grid-template-columns: 1fr; }
+      .hero-title { font-size: 18px; }
+
+      /* Fear & Greed + Brief: stack vertically */
+      #fg-brief-grid {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 12px !important;
+      }
+      .fg-widget { max-width: 100% !important; }
+
+      .brief-box { font-size: 13px; padding: 14px; }
+
+      .bottom-nav { display: block; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+
+    @media (max-width: 400px) {
+      .cards-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+      .card-price { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="top-strip" style="padding:8px 28px;background:#020617;border-bottom:1px solid #111827;color:#93c5fd;font-size:12px;white-space:nowrap;overflow:hidden"><div id="top-strip-inner" class="animate__animated animate__fadeIn">Loading market tape...</div></div>
+<div class="header">
+  <div class="header-left">
+    <div class="header-logo">📈</div>
+    <div>
+      <div class="header-title">Daily Market Brief</div>
+      <div class="header-sub">0xfix Dashboard — Saham · Crypto · Global</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="last-updated">Memuat data...</div>
+    <button class="refresh-btn" onclick="loadAll()">
+      <span id="refresh-icon">🔄</span> Refresh
+    </button>
+  </div>
+</div>
+<div style="padding:10px 28px;background:#0f172a;border-bottom:1px solid #1e2f4d;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+  <span style="font-size:12px;color:#94a3b8">Language:</span>
+  <button class="refresh-btn" type="button" onclick="setLanguage('id')">🇮🇩 Indonesia</button>
+  <button class="refresh-btn" type="button" onclick="setLanguage('en')">🇬🇧 English</button>
+</div>
+
+<div id="fetch-error" style="display:none;background:#7f1d1d;color:#fca5a5;padding:10px 28px;font-size:13px"></div>
+<div class="main">
+
+  <!-- SUMMARY -->
+  <div class="section-header ">
+    <span class="section-icon">📊</span>
+    <span class="section-title">Sentimen Pasar</span>
+  </div>
+  <div class="summary-bar " id="summary-bar">
+    <div class="loading-shimmer" style="width:200px;height:24px"></div>
+  </div>
+  <div id="analyst-note-box" class="brief-box " style="margin-top:14px">
+    <div class="loading-shimmer" style="height:90px"></div>
+  </div>
+
+
+  <!-- US MARKET -->
+  <div class="section-header" id="us-section">
+    <span class="section-icon">🇺🇸</span>
+    <span class="section-title">Pasar Amerika</span>
+    <span class="section-badge">S&P500 · Nasdaq · Dow · Bonds · Commodities</span>
+  </div>
+  <div class="cards-grid" id="us-cards">
+    <div class="loading-shimmer" style="height:110px;grid-column:span 2"></div>
+  </div>
+
+  <!-- GLOBAL MARKET -->
+  <div class="section-header" id="global-section">
+    <span class="section-icon">🌍</span>
+    <span class="section-title">Pasar Global</span>
+    <span class="section-badge">Nikkei · Hang Seng · DAX · FTSE · ASX</span>
+  </div>
+  <div class="cards-grid" id="global-cards">
+    <div class="loading-shimmer" style="height:110px;grid-column:span 2"></div>
+  </div>
+
+  <!-- INDONESIA -->
+  <div class="section-header" id="id-section">
+    <span class="section-icon">🇮🇩</span>
+    <span class="section-title">Saham Indonesia</span>
+    <span class="section-badge">IHSG · Blue Chip IDX</span>
+  </div>
+  <div class="cards-grid" id="id-cards">
+    <div class="loading-shimmer" style="height:110px;grid-column:span 2"></div>
+  </div>
+
+  <!-- CRYPTO -->
+  <div class="section-header" id="crypto-section">
+    <span class="section-icon">₿</span>
+    <span class="section-title">Crypto</span>
+    <span class="section-badge">Top 10 Market Cap</span>
+    <span class="section-status" id="crypto-source"></span>
+  </div>
+  <div class="cards-grid" id="crypto-cards">
+    <div class="loading-shimmer" style="height:110px;grid-column:span 2"></div>
+  </div>
+
+  <!-- HORMUZ IMPACT -->
+  <div class="section-header ">
+    <span class="section-icon">🛢️</span>
+    <span class="section-title">Selat Hormuz & Oil Risk</span>
+    <span class="section-badge">WTI · Geopolitics · Macro Transmission</span>
+  </div>
+  <div id="hormuz-impact-card" class="summary-bar ">
+    <div class="loading-shimmer" style="width:260px;height:24px"></div>
+  </div>
+  <div id="hormuz-news-box" class="brief-box " style="margin-top:14px">
+    <div class="loading-shimmer" style="height:100px"></div>
+  </div>
+
+  <div class="section-header ">
+    <span class="section-icon">⚖️</span>
+    <span class="section-title">Comparison Panel</span>
+    <span class="section-badge">Custom VS compare</span>
+  </div>
+  <div class="brief-box " style="margin-bottom:14px">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <input id="compare-a" class="refresh-btn" style="min-width:140px" placeholder="Ticker A (e.g. SPY)" />
+      <span style="color:#94a3b8;font-size:12px">VS</span>
+      <input id="compare-b" class="refresh-btn" style="min-width:140px" placeholder="Ticker B (e.g. QQQ)" />
+      <button class="refresh-btn" onclick="applyComparison()">Compare</button>
+    </div>
+  </div>
+  <div id="comparison-custom-root" class="trade-plan-box " style="margin-bottom:14px">
+    <div class="loading-shimmer" style="height:120px"></div>
+  </div>
+
+  <div class="section-header ">
+    <span class="section-icon">🌐</span>
+    <span class="section-title" data-fixed="macro">Macro Panel</span>
+    <span class="section-badge">Bonds · Gold · Oil · Volatility</span>
+  </div>
+  <div id="macro-panel-root" class="trade-plan-box " style="margin-bottom:14px">
+    <div class="loading-shimmer" style="height:120px"></div>
+  </div>
+
+  <div class="section-header ">
+    <span class="section-icon">🔄</span>
+    <span class="section-title" data-fixed="rebound">Rebound Candidates</span>
+    <span class="section-badge">Oversold watchlist</span>
+  </div>
+  <div id="rebound-candidates-root" class="trade-plan-box " style="margin-bottom:14px">
+    <div class="loading-shimmer" style="height:120px"></div>
+  </div>
+
+  <div class="section-header ">
+    <span class="section-icon">🧭</span>
+    <span class="section-title" data-fixed="signalGuide">Signal Guide</span>
+    <span class="section-badge">How to read the board</span>
+  </div>
+  <div id="signal-guide-box" class="brief-box " style="margin-bottom:14px">
+    <div class="loading-shimmer" style="height:100px"></div>
+  </div>
+
+  <div class="section-header ">
+    <span class="section-icon">📍</span>
+    <span class="section-title" data-fixed="tradePlans">Tactical Trade Plans</span>
+    <span class="section-badge">Entry · SL · TP</span>
+  </div>
+  <div id="trade-plan-root" class="trade-plan-box " style="margin-bottom:18px">
+    <div class="loading-shimmer" style="height:120px"></div>
+  </div>
+
+  <!-- FEAR & GREED + BRIEF -->
+  <div id="fg-brief-grid" style="display:grid;grid-template-columns:300px 1fr;gap:16px;margin-top:28px;align-items:start">
+    <div>
+      <div class="section-header" style="margin-top:0">
+        <span class="section-icon">😱</span>
+        <span class="section-title" data-fixed="fear">Fear & Greed</span>
+      </div>
+      <div class="fg-widget" id="fg-widget">
+        <div class="loading-shimmer" style="height:100px"></div>
+      </div>
+    </div>
+    <div>
+      <div class="section-header" style="margin-top:0">
+        <span class="section-icon">📝</span>
+        <span class="section-title" data-fixed="brief">Brief Harian</span>
+      </div>
+      <div class="brief-box" id="brief-box">
+        <div class="loading-shimmer" style="height:120px"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MOBILE BOTTOM NAV -->
+<nav class="bottom-nav" role="navigation">
+  <div class="bottom-nav-inner">
+    <button class="bnav-item active" onclick="mobileScroll('top')" id="bnav-home">
+      <span class="bnav-icon">🏠</span>Home
+    </button>
+    <button class="bnav-item" onclick="mobileScroll('us-section')" id="bnav-us">
+      <span class="bnav-icon">🇺🇸</span>US
+    </button>
+    <button class="bnav-item" onclick="mobileScroll('global-section')" id="bnav-global">
+      <span class="bnav-icon">🌍</span>Global
+    </button>
+    <button class="bnav-item" onclick="mobileScroll('id-section')" id="bnav-id">
+      <span class="bnav-icon">🇮🇩</span>IDX
+    </button>
+    <button class="bnav-item" onclick="mobileScroll('crypto-section')" id="bnav-crypto">
+      <span class="bnav-icon">₿</span>Crypto
+    </button>
+  </div>
+</nav>
+
+<script>
+// ─────────────────────────────────────────────
+// CONFIG
+// ─────────────────────────────────────────────
+const TICKERS = {
+  us: [
+    {s:'SPY', n:'S&P 500 ETF'},
+    {s:'QQQ', n:'Nasdaq 100 ETF'},
+    {s:'DIA', n:'Dow Jones ETF'},
+    {s:'IWM', n:'Russell 2000'},
+    {s:'TLT', n:'US Bonds 20yr'},
+    {s:'GLD', n:'Gold ETF'},
+    {s:'USO', n:'Oil ETF'},
+    {s:'^VIX', n:'VIX Fear Index'},
+  ],
+  global: [
+    {s:'^N225',  n:'Nikkei 225'},
+    {s:'^HSI',   n:'Hang Seng'},
+    {s:'^GDAXI', n:'DAX Germany'},
+    {s:'^FTSE',  n:'FTSE 100 UK'},
+    {s:'^AXJO',  n:'ASX 200'},
+    {s:'^BSESN', n:'BSE Sensex IN'},
+  ],
+  id: [
+    {s:'^JKSE',    n:'IHSG'},
+    {s:'BBCA.JK',  n:'Bank BCA'},
+    {s:'BBRI.JK',  n:'Bank BRI'},
+    {s:'BMRI.JK',  n:'Bank Mandiri'},
+    {s:'TLKM.JK',  n:'Telkom'},
+    {s:'ASII.JK',  n:'Astra'},
+    {s:'GOTO.JK',  n:'GoTo Group'},
+    {s:'BYAN.JK',  n:'Bayan Resources'},
+  ]
+};
+
+const CRYPTO_IDS = [
+  {id:'bitcoin',   s:'BTC',  n:'Bitcoin'},
+  {id:'ethereum',  s:'ETH',  n:'Ethereum'},
+  {id:'binancecoin',s:'BNB', n:'BNB'},
+  {id:'solana',    s:'SOL',  n:'Solana'},
+  {id:'ripple',    s:'XRP',  n:'XRP'},
+  {id:'cardano',   s:'ADA',  n:'Cardano'},
+  {id:'dogecoin',  s:'DOGE', n:'Dogecoin'},
+  {id:'polkadot',  s:'DOT',  n:'Polkadot'},
+  {id:'avalanche-2',s:'AVAX',n:'Avalanche'},
+  {id:'chainlink', s:'LINK', n:'Chainlink'},
+];
+
+
+const I18N = {
+  id: {
+    loading: 'Memuat data...',
+    summary: 'Sentimen Pasar',
+    us: 'Pasar Amerika',
+    global: 'Pasar Global',
+    idx: 'Saham Indonesia',
+    crypto: 'Crypto',
+    fear: 'Fear & Greed',
+    analyst: 'Catatan Analis',
+    brief: 'Brief Harian',
+    hormuz: 'Selat Hormuz & Oil Risk',
+    macro: 'Macro Panel',
+    rebound: 'Rebound Candidates',
+    signalGuide: 'Signal Guide',
+    tradePlans: 'Tactical Trade Plans',
+    refresh: 'Refresh',
+    updated: 'Update',
+    outlook: 'Outlook Utama',
+    tactical: 'Posisi Taktis',
+    indonesia: 'Fokus Indonesia',
+    triggers: 'Trigger yang Perlu Dipantau'
+  },
+  en: {
+    loading: 'Loading data...',
+    summary: 'Market Sentiment',
+    us: 'US Market',
+    global: 'Global Market',
+    idx: 'Indonesia Equities',
+    crypto: 'Crypto',
+    fear: 'Fear & Greed',
+    analyst: 'Analyst Note',
+    brief: 'Daily Brief',
+    hormuz: 'Hormuz Strait & Oil Risk',
+    macro: 'Macro Panel',
+    rebound: 'Rebound Candidates',
+    signalGuide: 'Signal Guide',
+    tradePlans: 'Tactical Trade Plans',
+    refresh: 'Refresh',
+    updated: 'Updated',
+    outlook: 'Primary Outlook',
+    tactical: 'Tactical Positioning',
+    indonesia: 'Indonesia Focus',
+    triggers: 'Key Triggers to Watch'
+  }
+};
+let currentLang = localStorage.getItem('dashboardLang') || 'id';
+function t(key){ return (I18N[currentLang] && I18N[currentLang][key]) || key; }
+function setLanguage(lang){ currentLang = lang; localStorage.setItem('dashboardLang', lang); document.documentElement.setAttribute('lang', lang); window.location.reload(); }
+function applyStaticTranslations(){
+  const sec = document.querySelectorAll('.section-title');
+  if (sec[0]) sec[0].textContent = t('summary');
+  if (sec[1]) sec[1].textContent = t('us');
+  if (sec[2]) sec[2].textContent = t('global');
+  if (sec[3]) sec[3].textContent = t('idx');
+  if (sec[4]) sec[4].textContent = t('crypto');
+  if (sec[5]) sec[5].textContent = t('hormuz');
+  document.querySelectorAll('.section-title[data-fixed]').forEach(el => { const key = el.getAttribute('data-fixed'); if (key) el.textContent = t(key); });
+  const analyst = document.querySelector('#analyst-note-box h3');
+  if (analyst) analyst.textContent = t('analyst');
+  const btn = document.querySelector('.refresh-btn');
+  if (btn) btn.innerHTML = `<span id="refresh-icon">🔄</span> ${t('refresh')}`;
+  const wrap = document.getElementById('lang-toggle');
+  if (wrap) {
+    const buttons = wrap.querySelectorAll('button');
+    buttons.forEach(btn => {
+      const isActive = btn.textContent.includes(currentLang === 'id' ? 'ID' : 'EN');
+      btn.style.borderColor = isActive ? 'var(--accent)' : 'var(--border)';
+      btn.style.background = isActive ? 'var(--accent)' : 'var(--surface2)';
+    });
+  }
+}
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+let state = { us:[], global:[], id:[], crypto:[], fg:{value:null,label:''} };
+let latestDataStore = { us:[], global:[], id:[], crypto:[] };
+applyStaticTranslations();
+
+// ─────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────
+function fmt(n, dec=2) {
+  if (n == null) return '—';
+  if (Math.abs(n) >= 1e9) return (n/1e9).toFixed(2)+'B';
+  if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(2)+'M';
+  if (Math.abs(n) >= 1e3) return n.toLocaleString('id-ID', {maximumFractionDigits: dec});
+  return n.toFixed(dec);
+}
+
+function cardDir(pct) {
+  if (pct == null) return 'flat';
+  if (pct > 0.05) return 'up';
+  if (pct < -0.05) return 'down';
+  return 'flat';
+}
+
+function arrow(pct) {
+  if (pct == null) return '—';
+  return pct >= 0 ? `▲ +${pct.toFixed(2)}%` : `▼ ${pct.toFixed(2)}%`;
+}
+
+function scoreSignal(pct) {
+  if (pct == null) return {cls:'wait', label:'WAIT'};
+  if (pct <= -3) return {cls:'good', label:'DISCOUNT'};
+  if (pct <= 1.5) return {cls:'wait', label:'WAIT'};
+  return {cls:'avoid', label:'CHASE'};
+}
+
+function normalizeSeries(series) {
+  if (!series || !series.length) return [];
+  const min = Math.min(...series);
+  const max = Math.max(...series);
+  if (max === min) return series.map((_, i) => 21);
+  return series.map(v => 36 - ((v - min) / (max - min)) * 28);
+}
+
+function syntheticSeriesFromPct(price, pct) {
+  if (price == null) return [];
+  const move = Math.max(-0.08, Math.min(0.08, (pct||0)/100));
+  return Array.from({length:12}, (_,i) => price * (1 + move * ((i-11)/11)));
+}
+
+function svgSparkline(points, positive) {
+  if (!points || points.length < 2) return '';
+  const coords = points.map((v, i) => `${i * (100/(points.length-1))},${v}`).join(' ');
+  const area = coords + ` 100,42 0,42`;
+  const stroke = positive ? '#22c55e' : '#ef4444';
+  const fill = positive ? 'rgba(34,197,94,.10)' : 'rgba(239,68,68,.10)';
+  return `<svg class="sparkline" viewBox="0 0 100 42" preserveAspectRatio="none"><polygon points="${area}" fill="${fill}"></polygon><polyline fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${coords}"/></svg>`;
+}
+
+function makeCard(s, n, price, pct, extra='', support=null, resistance=null, series=[]) {
+  const dir = cardDir(pct);
+  const signal = scoreSignal(pct);
+  const finalSeries = (series && series.length >= 2) ? series : syntheticSeriesFromPct(price, pct);
+  const spark = svgSparkline(normalizeSeries(finalSeries), (pct ?? 0) >= 0);
+  const sr = support != null && resistance != null ? `S: ${fmt(support)} · R: ${fmt(resistance)}` : '';
+  return `<div class="card ${dir} " title="${n}">
+    <div class="card-ticker">${s}</div>
+    <div class="card-name">${n}</div>
+    <div class="card-price">${price == null ? '—' : fmt(price)}</div>
+    <div class="card-change">${arrow(pct)}</div>
+    <div class="card-badge ${signal.cls}">${signal.label}</div>
+    ${spark}
+    ${sr ? `<div class="card-volume">${sr}</div>` : ''}
+    ${extra ? `<div class="card-volume">${extra}</div>` : ''}
+  </div>`;
+}
+
+function setEl(id, html) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = html;
+}
+
+// ─────────────────────────────────────────────
+// STOCK DATA via backend /api/snapshot (yfinance)
+// ─────────────────────────────────────────────
+function fetchWithTimeout(url, ms) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), ms);
+  return fetch(url, {signal: ctrl.signal}).finally(() => clearTimeout(id));
+}
+
+async function fetchYahoo(symbols) {
+  const base = window.location.origin + '/market';
+  const url = base + '/api/snapshot?tickers=' + encodeURIComponent(symbols.join(','));
+  try {
+    console.log('[fetch] GET', url);
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    console.log('[fetch] got', data.length, 'tickers');
+    return data.map(item => ({s: item.s, price: item.price, pct: item.pct, support: item.support, resistance: item.resistance, support60: item.support60, resistance60: item.resistance60, series: item.series || [], ma20: item.ma20, ma50: item.ma50, ma200: item.ma200, rsi14: item.rsi14, pos52w: item.pos52w}));
+  } catch(e) {
+    console.error('[fetch] FAILED', url, e.message);
+    // Show error on page
+    const errDiv = document.getElementById('fetch-error');
+    if (errDiv) { errDiv.textContent = 'Stock fetch error: ' + e.message + ' | URL: ' + url; errDiv.style.display='block'; }
+    return symbols.map(s => ({s, price:null, pct:null}));
+  }
+}
+
+// ─────────────────────────────────────────────
+// CRYPTO via CoinGecko (free, no key needed)
+// ─────────────────────────────────────────────
+async function fetchCryptoHistory(ids) {
+  try {
+    const r = await fetch(window.location.origin + '/market/api/crypto-history?ids=' + encodeURIComponent(ids.join(',')));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } catch (e) {
+    console.warn('crypto history failed', e.message);
+    return {};
+  }
+}
+
+async function fetchCrypto() {
+  const ids = CRYPTO_IDS.map(c=>c.id).join(',');
+  const url = `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true&include_market_cap=true`;
+  try {
+    const r = await fetch(url, {signal: AbortSignal.timeout(10000)});
+    if (!r.ok) throw new Error('coingecko '+r.status);
+    const j = await r.json();
+    document.getElementById('crypto-source').textContent = 'Source: CoinGecko';
+    return CRYPTO_IDS.map(c => ({
+      id: c.id, s: c.s, n: c.n,
+      price: j[c.id]?.usd ?? null,
+      pct:   j[c.id]?.usd_24h_change ?? null,
+      mcap:  j[c.id]?.usd_market_cap ?? null,
+    }));
+  } catch(e) {
+    console.warn('CoinGecko failed', e);
+    document.getElementById('crypto-source').textContent = 'Source: cache';
+    return CRYPTO_IDS.map(c => ({s:c.s, n:c.n, price:null, pct:null}));
+  }
+}
+
+
+// ─────────────────────────────────────────────
+// HORMUZ / OIL RISK via backend
+// ─────────────────────────────────────────────
+async function fetchHormuz() {
+  try {
+    const r = await fetch(window.location.origin + '/market/api/hormuz');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } catch (e) {
+    console.warn('Hormuz fetch failed', e.message);
+    return null;
+  }
+}
+
+async function fetchHormuzNews() {
+  try {
+    const r = await fetch(window.location.origin + '/market/api/hormuz-news');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } catch (e) {
+    console.warn('Hormuz news fetch failed', e.message);
+    return {items: []};
+  }
+}
+
+// ─────────────────────────────────────────────
+// FEAR & GREED via Alternative.me
+// ─────────────────────────────────────────────
+async function fetchFearGreed() {
+  try {
+    const r = await fetch('https://api.alternative.me/fng/', {signal: AbortSignal.timeout(8000)});
+    const j = await r.json();
+    const val = parseInt(j.data[0].value);
+    const lbl = j.data[0].value_classification;
+    return {value: val, label: lbl};
+  } catch(e) {
+    return {value: null, label: 'N/A'};
+  }
+}
+
+// ─────────────────────────────────────────────
+// RENDER
+// ─────────────────────────────────────────────
+function renderCards(containerId, items, labelMap={}) {
+  if (!items || !items.length) { setEl(containerId, '<div class="error-box">Data tidak tersedia</div>'); return; }
+  const html = items.map(it => {
+    const name = labelMap[it.s] || it.n || it.s;
+    const tech = (it.rsi14 != null || it.ma20 != null || it.pos52w != null) ? `RSI ${it.rsi14 ?? '—'} · 52W ${it.pos52w != null ? it.pos52w.toFixed(0)+'%' : '—'}` : '';
+    const mcap = [it.mcap ? `MCap: $${fmt(it.mcap)}` : '', tech].filter(Boolean).join(' · ');
+    const support = it.support ?? null;
+    const resistance = it.resistance ?? null;
+    const series = (it.series && it.series.length) ? it.series : [];
+    return makeCard(it.s, name, it.price, it.pct, mcap, support, resistance, series);
+  }).join('');
+  setEl(containerId, html);
+}
+
+
+function renderHormuzNews(data) {
+  const el = document.getElementById('hormuz-news-box');
+  if (!el) return;
+  const items = (data && data.items) || [];
+  if (!items.length) {
+    el.innerHTML = `<h3>${currentLang==='en' ? 'Latest Hormuz News' : 'Berita Terkini Selat Hormuz'}</h3><div class="error-box">${currentLang==='en' ? 'No market-relevant news is available right now.' : 'Belum ada berita yang relevan ke pasar modal saat ini.'}</div>`;
+    return;
+  }
+  const sum = currentLang==='en' ? 'These headlines matter to capital markets because oil, shipping disruption, and geopolitical escalation can spill into inflation expectations, sector rotation, and risk sentiment.' : 'Headline ini relevan ke pasar modal karena oil, gangguan shipping, dan eskalasi geopolitik bisa menular ke ekspektasi inflasi, rotasi sektor, dan risk sentiment.';
+  el.innerHTML = `<h3>${currentLang==='en' ? 'Latest Hormuz News' : 'Berita Terkini Selat Hormuz'}</h3><div class="brief-disclaimer">${sum}</div>` + items.map(n => { const low=(n.title||'').toLowerCase(); const mood = low.includes('allow') || low.includes('ease') || low.includes('open') ? (currentLang==='en' ? 'Bullish' : 'Bullish') : (low.includes('attack') || low.includes('threat') || low.includes('surge') || low.includes('warn') ? (currentLang==='en' ? 'Bearish' : 'Bearish') : (currentLang==='en' ? 'Neutral' : 'Netral')); return `<div class="brief-line"><span class="bl">${n.source || 'News'} · ${mood}</span><span class="bv"><a href="${n.link}" target="_blank" rel="noopener noreferrer">${n.title}</a></span></div>`; }).join('') + `<div class="brief-disclaimer">Source: Google News RSS</div>`;
+}
+
+function renderHormuz(h) {
+  const el = document.getElementById('hormuz-impact-card');
+  if (!el) return;
+  if (!h || !h.price) {
+    el.innerHTML = '<div class="error-box">Data oil / Hormuz belum tersedia</div>';
+    return;
+  }
+  const riskClass = (h.riskLevel || 'NORMAL').toLowerCase();
+  const indoNote = h.pct7d > 1.5
+    ? currentLang==='en' ? 'Higher oil can pressure transport, airlines, and consumer names that are sensitive to energy costs. Commodity and energy names tend to hold up better.' : 'Minyak naik → berpotensi jadi tekanan buat emiten transportasi, aviasi, dan consumer yang sensitif biaya energi. Sektor komoditas/energi relatif lebih tahan.'
+    : currentLang==='en' ? 'Calmer oil gives more breathing room to transport and consumer names as energy inflation pressure eases.' : 'Minyak lebih tenang → ruang napas lebih besar untuk emiten transportasi dan konsumer, tekanan inflasi energi berkurang.';
+  const globalNote = h.pct7d > 1.5
+    ? currentLang==='en' ? 'Global equities are more vulnerable to inflation and yield repricing if the oil spike continues. Energy names tend to outperform.' : 'Global equities biasanya lebih rentan ke repricing inflasi dan yield kalau oil spike berlanjut. Energy names cenderung outperform.'
+    : currentLang==='en' ? 'Global equities are more comfortable when oil is not surging; growth and consumer sectors usually benefit.' : 'Equities global lebih nyaman jika oil tidak melonjak; sektor growth dan consumer biasanya lebih diuntungkan.';
+  const cryptoNote = h.pct7d > 3
+    ? currentLang==='en' ? 'If oil rises because of geopolitical shock, crypto risk sentiment can weaken as well, even if the correlation is not always direct.' : 'Kalau oil naik karena shock geopolitik, risk sentiment crypto bisa ikut melemah meski korelasinya tidak selalu langsung.'
+    : currentLang==='en' ? 'The effect on crypto is usually indirect; the main focus remains risk appetite, DXY, and liquidity.' : 'Dampak ke crypto biasanya tidak langsung; fokus utama tetap ke risk appetite, DXY, dan likuiditas.';
+  el.innerHTML = `
+    <div class="impact-grid">
+      <div class="impact-panel">
+        <div class="hero-kicker">Hormuz Monitor</div>
+        <div class="hero-title">WTI $${fmt(h.price)}</div>
+        <div class="hero-text">1D ${arrow(h.pct1d)} · 7D ${arrow(h.pct7d)}</div>
+        <div class="impact-pill ${riskClass}">Risk ${h.riskLevel}</div>
+        <div class="card-volume" style="margin-top:10px">Support: ${fmt(h.support)} · Resistance: ${fmt(h.resistance)}</div>
+      </div>
+      <div class="impact-panel">
+        <div class="impact-title">${currentLang==='en' ? 'Impact on Equities' : 'Dampak ke Saham'}</div>
+        <div class="impact-text"><strong style="color:var(--text)">Indonesia:</strong> ${indoNote}<br><br><strong style="color:var(--text)">Global:</strong> ${globalNote}</div>
+      </div>
+      <div class="impact-panel">
+        <div class="impact-title">${currentLang==='en' ? 'Impact on Crypto' : 'Dampak ke Crypto'}</div>
+        <div class="impact-text">${cryptoNote}</div>
+        <div class="brief-disclaimer" style="margin-top:12px">Source: WTI futures / backend market feed. Hormuz dipakai sebagai macro-risk proxy, bukan news event classifier.</div>
+      </div>
+    </div>`;
+}
+
+function renderFG(fg) {
+  if (!fg || fg.value == null) {
+    setEl('fg-widget', '<div class="error-box">Data tidak tersedia</div>');
+    return;
+  }
+  const pct = fg.value; // 0-100
+  const offset = (pct / 100) * 268 - 134; // px offset from center (-134 to +134)
+  let cls = 'neutral';
+  if (pct >= 75) cls = 'greed';
+  else if (pct <= 25) cls = 'fear';
+  setEl('fg-widget', `
+    <div class="fg-value" style="color:${pct>=75?'#22c55e':pct<=25?'#ef4444':'#eab308'}">${pct}</div>
+    <div class="fg-label">${fg.label}</div>
+    <div class="fg-bar-wrap">
+      <div class="fg-bar"></div>
+      <div class="fg-indicator" style="transform:translateX(${offset}px)"></div>
+    </div>
+    <div class="badge ${cls}" style="display:inline-block;margin-top:10px">${pct < 25 ? 'Extreme Fear' : pct < 45 ? 'Fear' : pct < 55 ? 'Neutral' : pct < 75 ? 'Greed' : 'Extreme Greed'}</div>
+  `);
+}
+
+function renderTopStrip(usData, idData, cryptoData, hormuz) {
+  const el = document.getElementById('top-strip-inner');
+  if (!el) return;
+  const bits = [];
+  const map = [
+    (usData||[]).find(x=>x.s==='SPY'),
+    (usData||[]).find(x=>x.s==='QQQ'),
+    (idData||[]).find(x=>x.s==='^JKSE'),
+    (cryptoData||[]).find(x=>x.s==='BTC'),
+  ].filter(Boolean);
+  map.forEach(it => bits.push(`${it.s}: ${it.price != null ? fmt(it.price) : '—'} ${arrow(it.pct)}`));
+  if (hormuz && hormuz.price) bits.push(`WTI: ${fmt(hormuz.price)} ${arrow(hormuz.pct1d)}`);
+  const fmtItem = it => { const cls = (it.pct ?? 0) > 0.05 ? 'tape-up' : (it.pct ?? 0) < -0.05 ? 'tape-down' : 'tape-flat'; return `<span class="${cls}">${it.s}: ${it.price != null ? fmt(it.price) : '—'} ${arrow(it.pct)}</span>`; }; const arr = []; map.forEach(it => arr.push(fmtItem(it))); if (hormuz && hormuz.price) { const cls = (hormuz.pct1d ?? 0) >= 0 ? 'tape-up' : 'tape-down'; arr.push(`<span class="${cls}">WTI: ${fmt(hormuz.price)} ${arrow(hormuz.pct1d)}</span>`); } const tape = arr.join('  •  '); el.innerHTML = tape + '  •  ' + tape;
+}
+
+function renderSummary(usData, cryptoData, fg, idData) {
+  const all = [...(usData||[]), ...(cryptoData||[])].filter(x=>x.pct!=null);
+  const avg = all.length ? all.reduce((a,b)=>a+b.pct,0)/all.length : null;
+  let regime = '—', regCls = 'neutral', headline=(currentLang==='en' ? 'Neutral market backdrop' : 'Market netral'), guidance=(currentLang==='en' ? 'Wait for better confirmation before adding size.' : 'Tunggu konfirmasi arah berikutnya.');
+  if (avg != null) {
+    if (avg > 1.5)  { regime = '🟢 Risk-On'; regCls = 'risk-on'; headline=currentLang==='en' ? 'Risk-on: momentum is improving' : 'Risk-on: momentum cukup sehat'; guidance=currentLang==='en' ? 'Gradual entries in strong assets are fine, but avoid going all in.' : 'Masih oke untuk entry bertahap di aset kuat, jangan all-in.'; }
+    else if (avg < -1.5) { regime = '🔴 Risk-Off'; regCls = 'risk-off'; headline=currentLang==='en' ? 'Risk-off: market is still fragile' : 'Risk-off: market masih rapuh'; guidance=currentLang==='en' ? 'Not ideal for aggressive buying. Better to wait for stabilization or scale in near support.' : 'Belum ideal untuk all-in. Lebih aman tunggu pullback selesai atau entry bertahap di support.'; }
+    else { regime = '🟡 Mixed'; regCls = 'mixed'; headline=currentLang==='en' ? 'Mixed tape: be selective' : 'Mixed: market pilih-pilih'; guidance=currentLang==='en' ? 'Small entries are okay only in assets showing relative strength. Keep cash available.' : 'Boleh entry kecil hanya di aset relatif kuat, sisakan cash.'; }
+  }
+
+  const btc = cryptoData?.find(c=>c.s==='BTC');
+  const eth = cryptoData?.find(c=>c.s==='ETH');
+  const spy = usData?.find(c=>c.s==='SPY');
+  const qqq = usData?.find(c=>c.s==='QQQ');
+  const gold = usData?.find(c=>c.s==='GLD');
+  const ihsg = idData?.find(c=>c.s==='^JKSE');
+
+  const entryIdeas = [];
+  if (spy?.price) entryIdeas.push({name:'SPY', plan:`${currentLang==='en' ? 'Wait for a 1–2% pullback from here or a daily reversal before entering.' : 'Tunggu area diskon 1–2% dari sekarang atau reversal harian sebelum entry.'}`});
+  if (btc?.price) entryIdeas.push({name:'BTC', plan:`${currentLang==='en' ? 'Accumulate gradually if it stays above nearby psychological support; avoid entering into large green candles.' : 'Akumulasi bertahap bila tetap di atas support psikologis terdekat; hindari entry ke candle hijau besar.'}`});
+  if (ihsg?.price) entryIdeas.push({name:'IHSG/IDX leaders', plan:`${currentLang==='en' ? 'Focus on BBCA/BMRI/TLKM on mild pullbacks, not on opening spikes.' : 'Fokus ke BBCA/BMRI/TLKM saat pullback ringan, bukan saat spike pembukaan.'}`});
+
+  const chips = [
+    {label:`SPY ${arrow(spy?.pct)}`, cls:(spy?.pct ?? 0) >= 0 ? 'good' : 'bad'},
+    {label:`QQQ ${arrow(qqq?.pct)}`, cls:(qqq?.pct ?? 0) >= 0 ? 'good' : 'bad'},
+    {label:`BTC ${arrow(btc?.pct)}`, cls:(btc?.pct ?? 0) >= 0 ? 'good' : 'bad'},
+    {label:`Fear & Greed ${fg?.value ?? '—'}`, cls:(fg?.value ?? 50) > 60 ? 'good' : (fg?.value ?? 50) < 40 ? 'bad' : 'warn'},
+  ];
+
+  setEl('summary-bar', `
+    <div class="summary-hero">
+      <div class="hero-panel animate__animated animate__fadeInLeft">
+        <div class="hero-kicker">Market Summary</div>
+        <div class="hero-title">${headline}</div>
+        <div class="hero-text">${guidance}</div>
+        <div class="signal-chip-wrap">
+          <span class="badge ${regCls}">${regime}</span>
+          ${chips.map(c => `<span class="signal-chip ${c.cls}">${c.label}</span>`).join('')}
+        </div>
+      </div>
+      <div class="plan-panel animate__animated animate__fadeInRight">
+        <div class="entry-title">${currentLang==='en' ? 'Is it a good time to buy now?' : 'Apakah bagus untuk beli sekarang?'}</div>
+        <div class="entry-text">${regCls === 'risk-off' ? (currentLang==='en' ? 'Not ideal for large entries. A healthier approach is to wait for confirmation or scale in lightly into the strongest assets.' : 'Belum bagus untuk entry besar. Strategi yang lebih sehat: tunggu konfirmasi atau cicil kecil di aset paling kuat.') : regCls === 'mixed' ? (currentLang==='en' ? 'Entries are okay, but stay selective and gradual. Prioritize assets still showing relative strength.' : 'Boleh entry, tapi selektif dan bertahap. Prioritaskan aset yang masih menunjukkan relative strength.') : (currentLang==='en' ? 'A gradual entry is relatively more reasonable here, but still avoid chasing after sharp rallies.' : 'Relatif lebih oke untuk entry bertahap, tapi tetap hindari mengejar harga setelah lonjakan.')}</div>
+        <div class="entry-list">
+          ${entryIdeas.map(item => `<div class="entry-item"><strong>${item.name}</strong><span>${item.plan}</span></div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="summary-item"><span class="summary-label">BTC:</span><span class="summary-value" style="color:${btc&&btc.pct>=0?'#22c55e':'#ef4444'}">${btc? '$'+fmt(btc.price)+' ('+arrow(btc.pct)+')' : '—'}</span></div>
+    <div class="summary-item"><span class="summary-label">ETH:</span><span class="summary-value" style="color:${eth&&eth.pct>=0?'#22c55e':'#ef4444'}">${eth? '$'+fmt(eth.price)+' ('+arrow(eth.pct)+')' : '—'}</span></div>
+    <div class="summary-item"><span class="summary-label">SPY:</span><span class="summary-value" style="color:${spy&&spy.pct>=0?'#22c55e':'#ef4444'}">${spy? '$'+fmt(spy.price)+' ('+arrow(spy.pct)+')' : '—'}</span></div>
+    <div class="summary-item"><span class="summary-label">IHSG:</span><span class="summary-value" style="color:${ihsg&&ihsg.pct>=0?'#22c55e':'#ef4444'}">${ihsg? fmt(ihsg.price,0)+' ('+arrow(ihsg.pct)+')' : '—'}</span></div>
+    <div class="summary-item"><span class="summary-label">Gold:</span><span class="summary-value" style="color:${gold&&gold.pct>=0?'#22c55e':'#ef4444'}">${gold? '$'+fmt(gold.price)+' ('+arrow(gold.pct)+')' : '—'}</span></div>
+    ${fg&&fg.value!=null?`<div class="summary-item"><span class="summary-label">Fear & Greed:</span><span class="summary-value">${fg.value} — ${fg.label}</span></div>`:''}
+  `);
+}
+
+function entryZone(price, pct, support=null, resistance=null) {
+  if (price == null) return 'N/A';
+  if (support != null && resistance != null) {
+    const low = Math.min(price, support * 1.003);
+    const high = Math.min(resistance, support * 1.02);
+    return `${fmt(low)} - ${fmt(high)}`;
+  }
+  const buffer = pct != null && pct < -2 ? 0.012 : 0.02;
+  const low = price * (1 - buffer);
+  const high = price * (1 - buffer/2);
+  return `${fmt(low)} - ${fmt(high)}`;
+}
+
+
+function renderAnalystNote(usData, idData, cryptoData, fg, hormuz) {
+  const spy = (usData||[]).find(c=>c.s==='SPY');
+  const qqq = (usData||[]).find(c=>c.s==='QQQ');
+  const ihsg = (idData||[]).find(c=>c.s==='^JKSE');
+  const btc = (cryptoData||[]).find(c=>c.s==='BTC');
+  const risk = hormuz?.riskLevel || 'NORMAL';
+  let tone = currentLang === 'en' ? 'the market remains selective' : 'market cenderung selektif';
+  if ((spy?.pct ?? 0) < -2 || (qqq?.pct ?? 0) < -2) tone = currentLang === 'en' ? 'global risk appetite is still fragile' : 'risk appetite global masih rapuh';
+  else if ((spy?.pct ?? 0) > 1.5 && (btc?.pct ?? 0) > 1.5) tone = currentLang === 'en' ? 'risk appetite is starting to improve' : 'risk appetite mulai membaik';
+  const indo = currentLang === 'en' ? ((ihsg?.pct ?? 0) >= 0 ? 'The IDX is still holding up, so global pressure has not fully transmitted yet.' : 'The IDX is weakening too, so it is better to focus on defensive names and scale in gradually.') : ((ihsg?.pct ?? 0) >= 0 ? 'IHSG masih bertahan, jadi tekanan global belum sepenuhnya menular.' : 'IHSG ikut melemah, jadi lebih baik fokus ke saham defensif dan entry bertahap.');
+  const oil = currentLang === 'en' ? (risk === 'HIGH' ? 'A sharp oil move increases inflation risk and pressures energy-sensitive sectors.' : risk === 'ELEVATED' ? 'Oil is rising, so the market should stay cautious on transport and consumer sectors.' : 'Oil is relatively calm, so the market can refocus on macro data and earnings.') : (risk === 'HIGH' ? 'Lonjakan minyak memperbesar risiko inflasi lanjutan dan menekan sektor sensitif energi.' : risk === 'ELEVATED' ? 'Minyak mulai naik, jadi pasar perlu waspada ke sektor transportasi dan consumer.' : 'Harga minyak relatif tenang, jadi fokus pasar kembali ke data makro dan earnings.');
+  const html = `
+    <h3>${t('analyst')}</h3>
+    <div class="brief-line"><span class="bl">${t('outlook')}</span><span class="bv">${currentLang === 'en' ? `Right now ${tone}. ${oil}` : `Saat ini ${tone}. ${oil}`}</span></div>
+    <div class="brief-line"><span class="bl">${t('tactical')}</span><span class="bv">${currentLang === 'en' ? 'Prioritize gradual entries in assets showing relative strength. Avoid chasing large green candles while volatility remains high.' : 'Prioritaskan entry bertahap di aset dengan relative strength. Hindari kejar candle hijau besar saat volatilitas masih tinggi.'}</span></div>
+    <div class="brief-line"><span class="bl">${t('indonesia')}</span><span class="bv">${indo}</span></div>
+    <div class="brief-line"><span class="bl">${t('triggers')}</span><span class="bv">${currentLang === 'en' ? 'WTI, DXY, US yields, and whether BTC and QQQ reclaim their short moving averages.' : 'WTI, DXY, yield US, serta apakah BTC dan QQQ kembali merebut MA pendeknya.'}</span></div>
+    <div class="brief-disclaimer">${currentLang === 'en' ? 'This framework is written like a desk analyst note: focused on risk, positioning, and entry quality — not just direction.' : 'Gaya penilaian ini dibuat seperti desk note analis: fokus ke risk, positioning, dan kualitas entry — bukan sekadar arah naik/turun.'}</div>`;
+  setEl('analyst-note-box', html);
+}
+
+
+function buildTradePlan(item) {
+  if (!item || item.price == null) return null;
+  const support = item.support ?? item.price * 0.98;
+  const resistance = item.resistance ?? item.price * 1.03;
+  const entry = Math.min(item.price, support * 1.005);
+  const sl = support * 0.985;
+  const tp1 = resistance;
+  const tp2 = resistance * 1.03;
+  let sig = currentLang==='en' ? 'Wait' : 'Tunggu';
+  if ((item.pct ?? 0) <= -2) sig = currentLang==='en' ? 'Buy on Weakness' : 'Buy on Weakness';
+  else if ((item.pct ?? 0) >= 2) sig = currentLang==='en' ? 'Avoid Chasing' : 'Avoid Chasing';
+  const rr = (tp1 - entry) / Math.max(0.0001, (entry - sl));
+  const confidence = Math.max(40, Math.min(92, Math.round(55 + ((item.pct ?? 0) < -2 ? 18 : 0) + (item.support != null && item.price <= item.support * 1.015 ? 12 : 0) - ((item.pct ?? 0) > 2 ? 10 : 0))));
+  return {entry, sl, tp1, tp2, sig, rr, confidence};
+}
+
+
+
+function signalStrength(item) {
+  if (!item) return {label:'Neutral', cls:'neutral'};
+  const pct = item.pct ?? 0;
+  if (pct <= -3) return {label: currentLang==='en' ? 'Strong Buy Zone' : 'Strong Buy Zone', cls:'strong'};
+  if (pct <= -1) return {label: currentLang==='en' ? 'Buy the Dip' : 'Buy the Dip', cls:'strong'};
+  if (pct >= 2.5) return {label: currentLang==='en' ? 'Avoid Chasing' : 'Avoid Chasing', cls:'avoid'};
+  return {label: currentLang==='en' ? 'Wait / Neutral' : 'Wait / Neutral', cls:'neutral'};
+}
+
+
+function opportunityScore(item) {
+  if (!item || item.price == null) return 0;
+  let score = 50;
+  if ((item.pct ?? 0) < -2) score += 20;
+  if (item.support != null && item.price <= item.support * 1.015) score += 15;
+  if (item.resistance != null && item.price >= item.resistance * 0.98) score -= 15;
+  return Math.max(5, Math.min(95, Math.round(score)));
+}
+
+function renderOpportunities(usData, idData, cryptoData) {
+  const root = document.getElementById('opportunity-ranking-root');
+  if (!root) return;
+  const pool = [
+    ...(usData||[]),
+    ...(idData||[]).filter(x => x.s !== '^JKSE'),
+    ...(cryptoData||[]),
+  ].filter(x => x.price != null).map(x => ({...x, score: opportunityScore(x)})).sort((a,b)=>b.score-a.score).slice(0,6);
+  root.innerHTML = pool.map((p, i) => `<div class="trade-plan-card"><div class="trade-plan-badge ${p.score>=70?'buy':p.score>=50?'wait':'avoid'}">#${i+1} · Score ${p.score}/100</div><h4>${p.s}</h4><div class="trade-plan-line">Price: ${fmt(p.price)} · ${arrow(p.pct)}</div><div class="trade-plan-line">S: ${fmt(p.support)} · R: ${fmt(p.resistance)}</div><div class="trade-plan-line">${currentLang==='en' ? 'Higher score = better tactical opportunity right now.' : 'Skor lebih tinggi = peluang taktis lebih menarik saat ini.'}</div></div>`).join('');
+}
+
+function findByTicker(sym) {
+  const all = [...(latestDataStore.us||[]), ...(latestDataStore.global||[]), ...(latestDataStore.id||[]), ...(latestDataStore.crypto||[])];
+  return all.find(x => (x.s || '').toUpperCase() === (sym || '').toUpperCase());
+}
+
+function renderComparisonCustom(a, b) {
+  const root = document.getElementById('comparison-custom-root');
+  if (!root) return;
+  if (!a || !b) {
+    root.innerHTML = `<div class="trade-plan-card"><h4>${currentLang==='en' ? 'How to use' : 'Cara pakai'}</h4><div class="trade-plan-line">${currentLang==='en' ? 'Enter any two tickers from the dashboard universe, for example SPY vs QQQ, BBCA.JK vs BBRI.JK, or BTC vs ETH.' : 'Masukkan dua ticker dari universe dashboard, misalnya SPY vs QQQ, BBCA.JK vs BBRI.JK, atau BTC vs ETH.'}</div></div>`;
+    return;
+  }
+  const stronger = (a.pct ?? 0) >= (b.pct ?? 0) ? a.s : b.s;
+  root.innerHTML = `<div class="trade-plan-card"><h4>${a.s} vs ${b.s}</h4><div class="trade-plan-line">${a.s}: ${a.price != null ? fmt(a.price) : '—'} · ${arrow(a.pct)} · RSI ${a.rsi14 ?? '—'}</div><div class="trade-plan-line">${b.s}: ${b.price != null ? fmt(b.price) : '—'} · ${arrow(b.pct)} · RSI ${b.rsi14 ?? '—'}</div><div class="trade-plan-line"><strong>${currentLang==='en' ? 'Relative strength' : 'Relative strength'}:</strong> ${stronger}</div><div class="trade-plan-line">${currentLang==='en' ? 'Support / Resistance' : 'Support / Resistance'} → ${a.s}: ${fmt(a.support)} / ${fmt(a.resistance)} | ${b.s}: ${fmt(b.support)} / ${fmt(b.resistance)}</div></div>`;
+}
+
+function applyComparison() {
+  const a = document.getElementById('compare-a')?.value?.trim();
+  const b = document.getElementById('compare-b')?.value?.trim();
+  renderComparisonCustom(findByTicker(a), findByTicker(b));
+}
+
+function renderComparisons(usData, idData, cryptoData) {
+  const root = document.getElementById('comparison-panel-root');
+  if (!root) return;
+  const pairs = [
+    ['SPY','QQQ', (usData||[]).find(x=>x.s==='SPY'), (usData||[]).find(x=>x.s==='QQQ')],
+    ['BBCA','BBRI', (idData||[]).find(x=>x.s==='BBCA.JK'), (idData||[]).find(x=>x.s==='BBRI.JK')],
+    ['BTC','ETH', (cryptoData||[]).find(x=>x.s==='BTC'), (cryptoData||[]).find(x=>x.s==='ETH')],
+  ].filter(x => x[2] && x[3]);
+  root.innerHTML = pairs.map(([a,b,x,y]) => { const stronger = (x.pct ?? 0) >= (y.pct ?? 0) ? a : b; return `<div class="trade-plan-card"><h4>${a} vs ${b}</h4><div class="trade-plan-line">${a}: ${arrow(x.pct)} · RSI ${x.rsi14 ?? '—'}</div><div class="trade-plan-line">${b}: ${arrow(y.pct)} · RSI ${y.rsi14 ?? '—'}</div><div class="trade-plan-line"><strong>${currentLang==='en' ? 'Relative strength' : 'Relative strength'}:</strong> ${stronger}</div></div>`; }).join('');
+}
+
+function renderMacroPanel(usData, hormuz) {
+  const root = document.getElementById('macro-panel-root');
+  if (!root) return;
+  const tlt = (usData||[]).find(x=>x.s==='TLT');
+  const gold = (usData||[]).find(x=>x.s==='GLD');
+  const oil = (usData||[]).find(x=>x.s==='USO');
+  const vix = (usData||[]).find(x=>x.s==='^VIX');
+  const cards = [
+    ['Bonds / TLT', tlt], ['Gold / GLD', gold], ['Oil / USO', oil], ['VIX', vix]
+  ].filter(x=>x[1]);
+  root.innerHTML = cards.map(([n,it]) => `<div class="trade-plan-card"><h4>${n}</h4><div class="trade-plan-line">${it.price != null ? fmt(it.price) : '—'} · ${arrow(it.pct)}</div><div class="trade-plan-line">RSI ${it.rsi14 ?? '—'} · 52W ${it.pos52w != null ? it.pos52w.toFixed(0)+'%' : '—'}</div></div>`).join('') + (hormuz ? `<div class="trade-plan-card"><h4>WTI / Hormuz</h4><div class="trade-plan-line">${fmt(hormuz.price)} · ${arrow(hormuz.pct1d)}</div><div class="trade-plan-line">7D ${arrow(hormuz.pct7d)} · Risk ${hormuz.riskLevel}</div></div>` : '');
+}
+
+function renderReboundCandidates(usData, idData, cryptoData) {
+  const root = document.getElementById('rebound-candidates-root');
+  if (!root) return;
+  const pool = [...(usData||[]), ...(idData||[]).filter(x=>x.s !== '^JKSE'), ...(cryptoData||[])].filter(x => x.price != null).sort((a,b)=>(a.pct||0)-(b.pct||0)).slice(0,6);
+  root.innerHTML = pool.map(p => `<div class="trade-plan-card"><div class="trade-plan-badge buy">${currentLang==='en' ? 'Rebound Watch' : 'Rebound Watch'}</div><h4>${p.s}</h4><div class="trade-plan-line">${currentLang==='en' ? 'Drop' : 'Drop'}: ${arrow(p.pct)}</div><div class="trade-plan-line">S: ${fmt(p.support)} · R: ${fmt(p.resistance)}</div><div class="trade-plan-line">${currentLang==='en' ? 'Watch for stabilization before entry.' : 'Tunggu stabilisasi sebelum entry.'}</div></div>`).join('');
+}
+
+function renderSignalGuide() {
+  const root = document.getElementById('signal-guide-box');
+  if (!root) return;
+  root.innerHTML = `
+    <h3>${currentLang==='en' ? 'How to Read This Dashboard' : 'Cara Membaca Dashboard Ini'}</h3>
+    <div class="brief-line"><span class="bl">DISCOUNT</span><span class="bv">${currentLang==='en' ? 'Price is already trading in a cheaper area relative to recent structure. This usually means the asset is more attractive than before, but you still want confirmation.' : 'Harga sudah masuk area yang lebih murah relatif terhadap struktur terdekat. Ini biasanya berarti aset lebih menarik dibanding sebelumnya, tapi tetap perlu konfirmasi.'}</span></div>
+    <div class="brief-line"><span class="bl">Buy on Weakness</span><span class="bv">${currentLang==='en' ? 'This means buying when price pulls back into weakness near support instead of buying after a big green move. It usually offers a cleaner risk/reward.' : 'Ini berarti beli saat harga sedang melemah atau pullback dekat support, bukan beli setelah candle hijau besar. Biasanya risk/reward lebih bersih.'}</span></div>
+    <div class="brief-line"><span class="bl">WAIT</span><span class="bv">${currentLang==='en' ? 'The setup is not clean enough yet. Wait for support confirmation, stabilization, or momentum improvement.' : 'Setup belum cukup rapi. Tunggu konfirmasi support, stabilisasi, atau momentum membaik.'}</span></div>
+    <div class="brief-line"><span class="bl">CHASE</span><span class="bv">${currentLang==='en' ? 'Price has already moved too far too fast. Risk/reward becomes less attractive unless a fresh setup forms.' : 'Harga sudah bergerak terlalu jauh terlalu cepat. Risk/reward jadi kurang menarik kecuali muncul setup baru.'}</span></div>
+    <div class="brief-line"><span class="bl">Avoid Chasing</span><span class="bv">${currentLang==='en' ? 'Do not rush to buy just because the candle looks strong. If price has already expanded sharply, the downside risk often gets larger than the remaining upside.' : 'Jangan buru-buru beli hanya karena candle terlihat kuat. Kalau harga sudah naik terlalu tajam, sering kali risiko turun lebih besar daripada sisa kenaikan yang tersisa.'}</span></div>
+    <div class="brief-line"><span class="bl">Entry</span><span class="bv">${currentLang==='en' ? 'Preferred buy area based on current price and support context.' : 'Area masuk yang lebih disukai berdasarkan harga saat ini dan konteks support.'}</span></div>
+    <div class="brief-line"><span class="bl">How to choose the entry style</span><span class="bv">${currentLang==='en' ? 'If the asset is near support and still under pressure, prefer Buy on Weakness. If it is already in a cheaper zone but not fully stable, treat it as Discount and scale in carefully. If it already surged hard, avoid chasing and wait for a better reset.' : 'Kalau aset dekat support dan masih tertekan, lebih cocok Buy on Weakness. Kalau aset sudah masuk zona lebih murah tapi belum benar-benar stabil, perlakukan sebagai Discount dan masuk bertahap dengan hati-hati. Kalau harga sudah terlanjur melonjak, hindari mengejar dan tunggu reset yang lebih baik.'}</span></div>
+    <div class="brief-line"><span class="bl">Why this matters</span><span class="bv">${currentLang==='en' ? 'The entry label helps decide whether you should buy now, wait, or avoid the move. The goal is not just to be right on direction, but to enter with cleaner risk.' : 'Label entry membantu memutuskan apakah kamu sebaiknya beli sekarang, menunggu, atau menghindari pergerakan itu. Tujuannya bukan cuma benar arah, tapi masuk dengan risiko yang lebih bersih.'}</span></div>
+    <div class="brief-line"><span class="bl">SL (Stop Loss)</span><span class="bv">${currentLang==='en' ? 'Invalidation level. If price breaks this zone, the setup is considered wrong.' : 'Level invalidasi. Jika harga menembus area ini, setup dianggap salah.'}</span></div>
+    <div class="brief-line"><span class="bl">TP1 / TP2</span><span class="bv">${currentLang==='en' ? 'Projected take-profit zones. TP1 is closer, TP2 is more ambitious.' : 'Area proyeksi ambil profit. TP1 target lebih dekat, TP2 target lebih agresif.'}</span></div>
+    <div class="brief-line"><span class="bl">R:R</span><span class="bv">${currentLang==='en' ? 'Risk-to-reward ratio. Higher values usually mean the setup is more attractive if the stop is respected.' : 'Risk-to-reward ratio. Nilai lebih tinggi biasanya berarti setup lebih menarik jika stop dihormati.'}</span></div>
+    <div class="brief-line"><span class="bl">Confidence</span><span class="bv">${currentLang==='en' ? 'Internal confidence score based on price action, support/resistance location, and tactical context. It is guidance, not certainty.' : 'Skor confidence internal berdasarkan price action, posisi terhadap support/resistance, dan konteks taktis. Ini panduan, bukan kepastian.'}</span></div>
+    <div class="brief-line"><span class="bl">Top Opportunities</span><span class="bv">${currentLang==='en' ? 'Assets with the strongest tactical profile right now based on the scoring model.' : 'Aset dengan profil taktis paling menarik saat ini berdasarkan model scoring.'}</span></div>
+    <div class="brief-line"><span class="bl">Rebound Candidates</span><span class="bv">${currentLang==='en' ? 'Assets under pressure that may offer a rebound setup, but still need confirmation before entry.' : 'Aset yang sedang tertekan dan bisa memberi peluang pantulan, tapi tetap perlu konfirmasi sebelum entry.'}</span></div>
+    <div class="brief-line"><span class="bl">Support / Resistance</span><span class="bv">${currentLang==='en' ? 'Key zones from recent historical data. Support is where buyers may step in; resistance is where price can stall.' : 'Zona penting dari data historis terbaru. Support adalah area potensi buyer masuk; resistance area harga bisa tertahan.'}</span></div>
+    <div class="brief-line"><span class="bl">Analyst Note</span><span class="bv">${currentLang==='en' ? 'Desk-style interpretation of market regime, oil risk, and tactical positioning.' : 'Interpretasi gaya desk analyst terhadap market regime, risiko oil, dan positioning taktis.'}</span></div>
+    <div class="brief-line"><span class="bl">Macro Panel</span><span class="bv">${currentLang==='en' ? 'Shows bonds, gold, oil, volatility, and Hormuz-linked macro risk so you can understand the broader backdrop behind price action.' : 'Menampilkan bonds, gold, oil, volatilitas, dan risiko makro terkait Hormuz supaya kamu paham latar besar di balik pergerakan harga.'}</span></div>
+    <div class="brief-line"><span class="bl">Rebound Candidates</span><span class="bv">${currentLang==='en' ? 'A watchlist of assets that have sold off hard and may bounce, but still require confirmation before entry.' : 'Watchlist aset yang sudah turun cukup dalam dan berpotensi memantul, tapi tetap perlu konfirmasi sebelum entry.'}</span></div>
+    <div class="brief-line"><span class="bl">Technical Metrics</span><span class="bv">${currentLang==='en' ? 'RSI helps read momentum, MA20/50/200 show trend context, and 52-week position shows whether price is near the top or bottom of its longer range.' : 'RSI membantu membaca momentum, MA20/50/200 memberi konteks tren, dan posisi 52 minggu menunjukkan apakah harga dekat area atas atau bawah range jangka panjang.'}</span></div>
+    <div class="brief-line"><span class="bl">News Sentiment</span><span class="bv">${currentLang==='en' ? 'Bullish / Bearish / Neutral labels on Hormuz news are quick market framing hints, not absolute truth.' : 'Label Bullish / Bearish / Neutral pada berita Hormuz adalah petunjuk framing market yang cepat, bukan kebenaran mutlak.'}</span></div>
+    <div class="brief-disclaimer">${currentLang==='en' ? 'This dashboard is a tactical research tool, not a guarantee of outcome. Combine every signal with position sizing, liquidity awareness, and your own judgement.' : 'Dashboard ini adalah alat bantu research taktis, bukan jaminan hasil. Tetap gabungkan setiap sinyal dengan position sizing, awareness likuiditas, dan judgement pribadi.'}</div>`;
+}
+
+function renderTradePlans(usData, idData, cryptoData) {
+  const root = document.getElementById('trade-plan-root');
+  if (!root) return;
+  const picks = [
+    {name:'SPY', item:(usData||[]).find(x=>x.s==='SPY')},
+    {name:'QQQ', item:(usData||[]).find(x=>x.s==='QQQ')},
+    {name:'IHSG', item:(idData||[]).find(x=>x.s==='^JKSE')},
+    {name:'BBCA', item:(idData||[]).find(x=>x.s==='BBCA.JK')},
+    {name:'BTC', item:(cryptoData||[]).find(x=>x.s==='BTC')},
+    {name:'ETH', item:(cryptoData||[]).find(x=>x.s==='ETH')},
+  ].filter(p => p.item && p.item.price != null);
+  root.innerHTML = picks.map(p => { const plan = buildTradePlan(p.item); if (!plan) return ''; const cls = plan.sig.includes('Avoid') ? 'avoid' : (plan.sig.includes('Wait') || plan.sig.includes('Tunggu') ? 'wait' : 'buy'); return `<div class="trade-plan-card"><div class="trade-plan-badge ${cls}">${plan.sig}</div><h4>${p.name}</h4><div class="trade-plan-line"><strong>${currentLang==='en' ? 'Entry' : 'Entry'}:</strong> ${fmt(plan.entry)}</div><div class="trade-plan-line"><strong>SL:</strong> ${fmt(plan.sl)}</div><div class="trade-plan-line"><strong>TP1:</strong> ${fmt(plan.tp1)}</div><div class="trade-plan-line"><strong>TP2:</strong> ${fmt(plan.tp2)}</div><div class="trade-plan-line"><strong>R:R</strong> ${plan.rr.toFixed(2)} · <strong>${currentLang==='en' ? 'Confidence' : 'Confidence'}</strong> ${plan.confidence}%</div><div class="trade-plan-line">${currentLang==='en' ? 'Use gradual execution and avoid full-size entries at once.' : 'Gunakan eksekusi bertahap dan hindari masuk full-size sekaligus.'}</div></div>`; }).join('');
+}
+
+function renderBrief(usData, idData, cryptoData, fg) {
+  const lines = [];
+
+  const usAvg = (usData||[]).filter(x=>x.pct!=null).reduce((a,b,_,arr)=>a+b.pct/arr.length,0);
+  if (usAvg < -2) lines.push({l:'🇺🇸 US Equities', v:currentLang==='en' ? 'Significant selling pressure. Not ideal for aggressive buying.' : 'Tekanan jual signifikan. Belum ideal untuk all-in.', cls:'down'});
+  else if (usAvg > 2) lines.push({l:'🇺🇸 US Equities', v:currentLang==='en' ? 'Positive momentum. Gradual entries still make sense.' : 'Momentum positif, entry bertahap masih masuk akal.', cls:'up'});
+  else lines.push({l:'🇺🇸 US Equities', v:currentLang==='en' ? 'Mixed tape — focus on the strongest assets and avoid random entries.' : 'Mixed — pilih aset terkuat dan hindari entry asal.', cls:''});
+
+  const btc = (cryptoData||[]).find(c=>c.s==='BTC');
+  const eth = (cryptoData||[]).find(c=>c.s==='ETH');
+  if (btc?.pct != null) lines.push({l:'₿ Bitcoin', v:`$${fmt(btc.price)} | ${arrow(btc.pct)} (24h)`, cls: btc.pct >= 0 ? 'up':'down'});
+  if (eth?.pct != null) lines.push({l:'Ξ Ethereum', v:`$${fmt(eth.price)} | ${arrow(eth.pct)} (24h)`, cls: eth.pct >= 0 ? 'up':'down'});
+
+  const ihsg = (idData||[]).find(c=>c.s==='^JKSE');
+  if (ihsg?.pct != null) lines.push({l:'🇮🇩 IHSG', v:`${fmt(ihsg.price, 0)} | ${arrow(ihsg.pct)}`, cls: ihsg.pct>=0?'up':'down'});
+
+  const gold = (usData||[]).find(c=>c.s==='GLD');
+  if (gold?.pct != null) lines.push({l:'🪙 Gold ETF (GLD)', v:`$${fmt(gold.price)} | ${arrow(gold.pct)}`, cls: gold.pct>=0?'up':'down'});
+
+  if (fg?.value != null) lines.push({l:'😱 Fear & Greed', v:`${fg.value}/100 — ${fg.label}`, cls: fg.value>=50?'up':'down'});
+
+  const focus = [
+    {name:'SPY', item:(usData||[]).find(c=>c.s==='SPY')},
+    {name:'BTC', item:(cryptoData||[]).find(c=>c.s==='BTC')},
+    {name:'BBCA', item:(idData||[]).find(c=>c.s==='BBCA.JK')},
+  ].filter(x => x.item?.price);
+
+  const html = `<h3>${currentLang==='en' ? 'Today Summary' : 'Ringkasan Hari Ini'}</h3>` + lines.map(l=>`
+    <div class="brief-line">
+      <span class="bl">${l.l}</span>
+      <span class="bv" style="color:${l.cls==='up'?'#22c55e':l.cls==='down'?'#ef4444':'#94a3b8'}">${l.v}</span>
+    </div>`).join('') + `<div class="brief-line"><span class="bl">${currentLang==='en' ? '🎯 Quick entry zone' : '🎯 Entry zone cepat'}</span><span class="bv">${focus.map(f => `${f.name}: ${entryZone(f.item.price, f.item.pct, f.item.support, f.item.resistance)}`).join(' • ')}</span></div>` + `<div class="brief-disclaimer">${currentLang==='en' ? 'This is not financial advice. The "good entry" shown here is a general tactical zone or approach: wait for pullbacks, confirm reversals, and scale in gradually — not an invitation to go all in.' : 'Ini bukan nasihat keuangan. "Entry baik" di sini adalah level/pendekatan taktis umum: tunggu pullback, konfirmasi reversal, dan masuk bertahap — bukan ajakan all-in.'}</div>`;
+  setEl('brief-box', html);
+}
+
+// ─────────────────────────────────────────────
+// MAIN LOAD
+// ─────────────────────────────────────────────
+async function loadAll() {
+  const btn = document.querySelector('.refresh-btn');
+  btn.classList.add('loading');
+  document.getElementById('refresh-icon').textContent = '⏳';
+
+  const usSym  = TICKERS.us.map(t=>t.s);
+  const glbSym = TICKERS.global.map(t=>t.s);
+  const idSym  = TICKERS.id.map(t=>t.s);
+  const usLabelMap  = Object.fromEntries(TICKERS.us.map(t=>[t.s,t.n]));
+  const glbLabelMap = Object.fromEntries(TICKERS.global.map(t=>[t.s,t.n]));
+  const idLabelMap  = Object.fromEntries(TICKERS.id.map(t=>[t.s,t.n]));
+
+  try {
+    // Fetch all stock tickers in ONE request (faster), crypto + FG in parallel
+    const allStockSym = [...usSym, ...glbSym, ...idSym];
+    const [allStockRaw, crypto, fg, hormuz, hormuzNews, cryptoHistory] = await Promise.all([
+      fetchYahoo(allStockSym),
+      fetchCrypto(),
+      fetchFearGreed(),
+      fetchHormuz(),
+      fetchHormuzNews(),
+      fetchCryptoHistory(CRYPTO_IDS.map(c => c.id)),
+    ]);
+
+    // Split result back
+    const usRaw  = allStockRaw.filter(x => usSym.includes(x.s));
+    const glbRaw = allStockRaw.filter(x => glbSym.includes(x.s));
+    const idRaw  = allStockRaw.filter(x => idSym.includes(x.s));
+
+    // Merge names
+    const us  = usRaw.map(x=>({...x, n: usLabelMap[x.s]||x.s}));
+    const glb = glbRaw.map(x=>({...x, n: glbLabelMap[x.s]||x.s}));
+    const id  = idRaw.map(x=>({...x, n: idLabelMap[x.s]||x.s}));
+    const cryptoEnriched = crypto.map(c => { const hist = cryptoHistory[c.id?.toLowerCase?.()] || cryptoHistory[CRYPTO_IDS.find(x=>x.s===c.s)?.id] || {}; return {...c, support: hist.support, resistance: hist.resistance, series: hist.series || []}; });
+    latestDataStore = { us, global: glb, id, crypto: cryptoEnriched };
+
+    renderCards('us-cards', us);
+    renderCards('global-cards', glb);
+    renderCards('id-cards', id);
+    renderCards('crypto-cards', cryptoEnriched);
+    renderFG(fg);
+    renderTopStrip(us, id, crypto, hormuz);
+    renderHormuz(hormuz);
+    renderHormuzNews(hormuzNews);
+    renderSummary(us, crypto, fg, id);
+    renderAnalystNote(us, id, crypto, fg, hormuz);
+    renderOpportunities(us, id, cryptoEnriched);
+    if (document.getElementById('compare-a') && !document.getElementById('compare-a').value) { document.getElementById('compare-a').value='SPY'; document.getElementById('compare-b').value='QQQ'; }
+    renderComparisonCustom(findByTicker(document.getElementById('compare-a')?.value || 'SPY'), findByTicker(document.getElementById('compare-b')?.value || 'QQQ'));
+    renderComparisons(us, id, cryptoEnriched);
+    renderMacroPanel(us, hormuz);
+    renderReboundCandidates(us, id, cryptoEnriched);
+    renderSignalGuide();
+    renderTradePlans(us, id, cryptoEnriched);
+    renderBrief(us, id, crypto, fg);
+
+    const now = new Date().toLocaleString('id-ID', {timeZone:'Asia/Jakarta', hour12:false});
+    document.getElementById('last-updated').textContent = t('updated') + ': ' + now + ' WIB';
+  } catch(e) {
+    console.error(e);
+    setEl('summary-bar', `<div class="error-box">Gagal memuat data: ${e.message}</div>`);
+  }
+
+  btn.classList.remove('loading');
+  applyStaticTranslations();
+}
+
+function mobileScroll(targetId) {
+  if (targetId === 'top') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    const el = document.getElementById(targetId);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+// Auto-load
+loadAll();
+
+// Auto-refresh every 5 minutes
+setInterval(loadAll, 5 * 60 * 1000);
+</script>
+</body>
+</html>
